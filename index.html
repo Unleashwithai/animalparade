@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animal Parade!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .sky-bg {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(180deg, #87CEEB 0%, #c9ecff 60%, #d4f5c4 100%);
+    z-index: 0;
+  }
+
+  .cloud {
+    position: fixed; background: white; border-radius: 50px;
+    opacity: 0.85; animation: floatCloud linear infinite; z-index: 1;
+  }
+  .cloud::before, .cloud::after { content:''; position:absolute; background:white; border-radius:50%; }
+  .cloud-1 { width:120px; height:38px; top:8%; left:-150px; animation-duration:28s; }
+  .cloud-1::before { width:60px; height:55px; top:-28px; left:18px; }
+  .cloud-1::after  { width:45px; height:45px; top:-20px; left:55px; }
+  .cloud-2 { width:90px; height:28px; top:18%; left:-120px; animation-duration:35s; animation-delay:-12s; }
+  .cloud-2::before { width:45px; height:42px; top:-22px; left:12px; }
+  .cloud-2::after  { width:35px; height:35px; top:-15px; left:40px; }
+  .cloud-3 { width:140px; height:42px; top:5%; left:-170px; animation-duration:22s; animation-delay:-6s; }
+  .cloud-3::before { width:65px; height:58px; top:-30px; left:22px; }
+  .cloud-3::after  { width:50px; height:50px; top:-22px; left:68px; }
+  @keyframes floatCloud { from{left:-180px} to{left:110%} }
+
+  .sun {
+    position:fixed; top:20px; right:30px; width:70px; height:70px;
+    background:#FFD93D; border-radius:50%;
+    box-shadow:0 0 0 12px rgba(255,217,61,0.3),0 0 0 24px rgba(255,217,61,0.1);
+    z-index:2; animation:sunPulse 4s ease-in-out infinite;
+  }
+  @keyframes sunPulse {
+    0%,100%{box-shadow:0 0 0 12px rgba(255,217,61,0.3),0 0 0 24px rgba(255,217,61,0.1)}
+    50%    {box-shadow:0 0 0 18px rgba(255,217,61,0.35),0 0 0 34px rgba(255,217,61,0.12)}
+  }
+
+  .bunting { position:fixed; top:0; left:0; right:0; height:60px; z-index:10; pointer-events:none; overflow:hidden; }
+  .bunting svg { width:100%; height:100%; }
+
+  .ground {
+    position:fixed; bottom:0; left:0; right:0; height:80px;
+    background:linear-gradient(180deg,#6dd67a 0%,#4cb85a 100%);
+    z-index:5; border-radius:50% 50% 0 0/20px 20px 0 0;
+  }
+  .ground::before { content:''; position:absolute; top:-12px; left:0; right:0; height:24px; background:#6dd67a; border-radius:50%; }
+
+  .music-btn {
+    position:fixed; top:22px; left:20px; width:48px; height:48px;
+    background:white; border:none; border-radius:50%; font-size:1.5rem;
+    cursor:pointer; z-index:20; box-shadow:0 3px 10px rgba(0,0,0,0.15);
+    display:flex; align-items:center; justify-content:center; transition:transform 0.15s;
+  }
+  .music-btn:hover { transform:scale(1.1); }
+
+  .game-wrapper {
+    position:relative; z-index:10; width:100%; max-width:700px;
+    padding:70px 16px 110px;
+    display:flex; flex-direction:column; align-items:center;
+    gap:18px; min-height:100vh;
+  }
+
+  .top-bar { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .star { font-size:28px; transition:transform 0.3s; filter:grayscale(1) opacity(0.3); }
+  .star.earned { filter:none; transform:scale(1.2); }
+
+  .prompt-card {
+    background:white; border-radius:28px; padding:22px 36px; text-align:center;
+    box-shadow:0 8px 0 rgba(0,0,0,0.08),0 2px 16px rgba(0,0,0,0.08);
+    cursor:pointer; transition:transform 0.15s; position:relative;
+    animation:slideDown 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .prompt-card:hover { transform:scale(1.02); }
+  .speak-hint {
+    position:absolute; top:-10px; right:-10px;
+    background:#4D96FF; color:white; border-radius:50%; width:32px; height:32px;
+    display:flex; align-items:center; justify-content:center; font-size:1rem;
+    box-shadow:0 2px 8px rgba(77,150,255,0.4); animation:speakPulse 2s ease-in-out infinite;
+  }
+  @keyframes speakPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  @keyframes slideDown { from{transform:translateY(-30px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .prompt-label { font-weight:800; font-size:1rem; color:#888; text-transform:uppercase; letter-spacing:2px; margin-bottom:4px; }
+  .prompt-number {
+    font-family:'Fredoka One',cursive; font-size:clamp(3.5rem,12vw,5.5rem); line-height:1;
+    background:linear-gradient(135deg,#FF6B6B,#FF9F43);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .prompt-word { font-weight:800; font-size:1.1rem; color:#bbb; margin-top:2px; }
+
+  .choices-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; width:100%; }
+
+  .animal-card {
+    background:white; border-radius:24px; padding:16px 10px 12px;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    cursor:pointer; border:4px solid transparent;
+    box-shadow:0 6px 0 rgba(0,0,0,0.08);
+    transition:transform 0.15s,box-shadow 0.15s,border-color 0.15s;
+    user-select:none;
+  }
+  .animal-card:active { transform:scale(0.95); }
+  .animal-card:hover  { transform:translateY(-4px); box-shadow:0 10px 0 rgba(0,0,0,0.08); }
+  .animal-emoji { font-size:clamp(2.2rem,8vw,3rem); line-height:1; }
+  .animal-number { font-family:'Fredoka One',cursive; font-size:clamp(1.6rem,6vw,2.2rem); color:#444; line-height:1; }
+
+  .animal-card.correct { border-color:#6DD67A; background:#f0fff2; animation:correctBounce 0.5s cubic-bezier(.34,1.56,.64,1); }
+  .animal-card.wrong   { border-color:#FF6B6B; background:#fff5f5; animation:wrongWiggle 0.4s ease; }
+  @keyframes correctBounce { 0%{transform:scale(1)} 40%{transform:scale(1.18)} 70%{transform:scale(0.95)} 100%{transform:scale(1)} }
+  @keyframes wrongWiggle { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 60%{transform:translateX(8px)} 80%{transform:translateX(-5px)} }
+
+  .parade-label { font-family:'Fredoka One',cursive; font-size:1.1rem; color:#555; text-align:center; }
+  .parade-strip {
+    width:100%; background:rgba(255,255,255,0.7); border-radius:20px;
+    padding:10px 14px; min-height:72px;
+    display:flex; align-items:center; gap:2px; flex-wrap:wrap;
+    box-shadow:0 4px 0 rgba(0,0,0,0.06); position:relative; overflow:hidden;
+  }
+  .parade-strip::after { content:'🎶'; position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:1.4rem; opacity:0.3; }
+  .parade-member { display:flex; flex-direction:column; align-items:center; animation:marchIn 0.5s cubic-bezier(.34,1.56,.64,1); gap:1px; }
+  .parade-member .p-emoji { font-size:1.8rem; }
+  .parade-member .p-num { font-family:'Fredoka One',cursive; font-size:0.75rem; color:#888; background:white; border-radius:6px; padding:1px 5px; }
+  @keyframes marchIn { from{transform:translateY(30px) scale(0.5);opacity:0} to{transform:translateY(0) scale(1);opacity:1} }
+
+  .toast {
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+    z-index:100; background:white; border-radius:28px; padding:24px 40px; text-align:center;
+    box-shadow:0 12px 40px rgba(0,0,0,0.18); transition:transform 0.25s cubic-bezier(.34,1.56,.64,1); pointer-events:none;
+  }
+  .toast.show { transform:translate(-50%,-50%) scale(1); }
+  .toast-emoji { font-size:3.5rem; }
+  .toast-msg { font-family:'Fredoka One',cursive; font-size:1.6rem; color:#333; margin-top:6px; }
+
+  .celebration {
+    position:fixed; inset:0; z-index:200;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.92); opacity:0; pointer-events:none; transition:opacity 0.4s;
+  }
+  .celebration.show { opacity:1; pointer-events:all; }
+  .celebration h1 {
+    font-family:'Fredoka One',cursive; font-size:clamp(2.5rem,10vw,4.5rem);
+    background:linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#4D96FF);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    text-align:center; padding:0 20px;
+  }
+  .celebration p { font-size:1.2rem; color:#888; margin:12px 0 28px; font-weight:800; }
+  .play-again {
+    font-family:'Fredoka One',cursive; font-size:1.4rem;
+    background:linear-gradient(135deg,#FF6B6B,#FF9F43);
+    color:white; border:none; border-radius:50px; padding:16px 40px; cursor:pointer;
+    box-shadow:0 6px 0 rgba(200,80,50,0.3); transition:transform 0.15s,box-shadow 0.15s;
+  }
+  .play-again:hover { transform:translateY(-3px); }
+
+  .confetti-piece { position:fixed; top:-20px; border-radius:2px; animation:confettiFall linear forwards; z-index:201; }
+  @keyframes confettiFall { 0%{transform:translateY(0) rotate(0deg);opacity:1} 100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+  .loading-overlay {
+    position:fixed; inset:0; z-index:400;
+    background:linear-gradient(180deg,#87CEEB,#d4f5c4);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:20px; transition:opacity 0.6s;
+  }
+  .loading-overlay.hide { opacity:0; pointer-events:none; }
+  .loading-title { font-family:'Fredoka One',cursive; font-size:clamp(2rem,8vw,3rem); color:white; text-shadow:0 3px 10px rgba(0,0,0,0.15); }
+  .loading-animals { font-size:2.5rem; animation:aniBounce 0.8s ease-in-out infinite alternate; }
+  @keyframes aniBounce { from{transform:translateY(0)} to{transform:translateY(-12px)} }
+  .loading-bar-wrap { width:260px; height:18px; background:rgba(255,255,255,0.4); border-radius:20px; overflow:hidden; }
+  .loading-bar { height:100%; width:0%; background:white; border-radius:20px; transition:width 0.3s ease; }
+  .loading-msg { font-family:'Nunito',sans-serif; font-weight:800; color:white; font-size:1rem; opacity:0.9; text-align:center; padding:0 20px; }
+
+  .start-overlay {
+    position:fixed; inset:0; z-index:300;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.96); transition:opacity 0.4s;
+  }
+  .start-overlay.hide { opacity:0; pointer-events:none; }
+  .start-overlay h1 { font-family:'Fredoka One',cursive; font-size:clamp(2rem,8vw,3.5rem); color:#FF6B6B; text-align:center; padding:0 20px; }
+  .start-overlay p  { font-size:1.1rem; color:#888; margin:10px 0 30px; font-weight:700; }
+  .start-btn {
+    font-family:'Fredoka One',cursive; font-size:1.5rem;
+    background:linear-gradient(135deg,#6BCB77,#4D96FF);
+    color:white; border:none; border-radius:50px; padding:18px 50px; cursor:pointer;
+    box-shadow:0 6px 0 rgba(50,150,100,0.3); animation:startPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes startPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+</style>
+</head>
+<body>
+
+<div class="sky-bg"></div>
+<div class="cloud cloud-1"></div>
+<div class="cloud cloud-2"></div>
+<div class="cloud cloud-3"></div>
+<div class="sun"></div>
+
+<div class="bunting">
+  <svg viewBox="0 0 800 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <polyline points="0,5 800,5" stroke="#ccc" stroke-width="1.5" fill="none"/>
+    <polygon points="20,5 50,50 80,5"   fill="#FF6B6B"/>
+    <polygon points="90,5 120,50 150,5"  fill="#FFD93D"/>
+    <polygon points="160,5 190,50 220,5" fill="#6BCB77"/>
+    <polygon points="230,5 260,50 290,5" fill="#4D96FF"/>
+    <polygon points="300,5 330,50 360,5" fill="#FF9F43"/>
+    <polygon points="370,5 400,50 430,5" fill="#FF6B6B"/>
+    <polygon points="440,5 470,50 500,5" fill="#FFD93D"/>
+    <polygon points="510,5 540,50 570,5" fill="#6BCB77"/>
+    <polygon points="580,5 610,50 640,5" fill="#4D96FF"/>
+    <polygon points="650,5 680,50 710,5" fill="#FF9F43"/>
+    <polygon points="720,5 750,50 780,5" fill="#FF6B6B"/>
+  </svg>
+</div>
+<div class="ground"></div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-animals">🐘🦒🦁🐸🐼</div>
+  <div class="loading-title">Animal Parade!</div>
+  <div class="loading-bar-wrap"><div class="loading-bar" id="loadingBar"></div></div>
+  <div class="loading-msg" id="loadingMsg">Getting the animals ready…</div>
+</div>
+
+<div class="start-overlay" id="startOverlay" style="display:none">
+  <div style="font-size:4rem;margin-bottom:16px">🎪</div>
+  <h1>Animal Parade!</h1>
+  <p>Can you find all the numbers?</p>
+  <button class="start-btn" onclick="beginGame()">Let's Play! 🎺</button>
+</div>
+
+<button class="music-btn" id="musicBtn" onclick="toggleMusic()">🎵</button>
+
+<div class="game-wrapper">
+  <div class="top-bar" id="starsBar"></div>
+  <div class="prompt-card" id="promptCard" onclick="replayPrompt()">
+    <div class="speak-hint">🔊</div>
+    <div class="prompt-label">Find number</div>
+    <div class="prompt-number" id="promptNum">?</div>
+    <div class="prompt-word"   id="promptWord"></div>
+  </div>
+  <div class="choices-grid" id="choicesGrid"></div>
+  <div class="parade-label">🎺 Your Parade! 🎺</div>
+  <div class="parade-strip" id="paradeStrip"></div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-emoji" id="toastEmoji"></div>
+  <div class="toast-msg"   id="toastMsg"></div>
+</div>
+
+<div class="celebration" id="celebration">
+  <div style="font-size:4rem;margin-bottom:10px">🎉🎊🎉</div>
+  <h1>Amazing Parade!!</h1>
+  <p>You found all the animals! ⭐</p>
+  <button class="play-again" onclick="startGame()">Play Again! 🎺</button>
+</div>
+
+<script>
+// ── The proxy URL — this is YOUR Vercel server, not ElevenLabs directly ──────
+// This is set automatically when deployed to Vercel
+const TTS_PROXY = '/api/tts';
+const CACHE_KEY = 'animalParadeAudioV5';
+
+// ── Game data ─────────────────────────────────────────────────────────────────
+const NUMBERS = [11,12,13,14,15,16,17,18,19,20];
+const WORDS   = ['eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const ANIMALS = ['🐘','🦒','🦓','🐨','🦁','🐸','🐧','🦊','🐼','🦋','🐬','🦜','🐙','🦄','🐢','🦩','🐝','🐻','🦅','🦭'];
+
+const CLIPS = [
+  {key:'prompt_11', text:'Find the number… eleven!'},
+  {key:'prompt_12', text:'Find the number… twelve!'},
+  {key:'prompt_13', text:'Find the number… thirteen!'},
+  {key:'prompt_14', text:'Find the number… fourteen!'},
+  {key:'prompt_15', text:'Find the number… fifteen!'},
+  {key:'prompt_16', text:'Find the number… sixteen!'},
+  {key:'prompt_17', text:'Find the number… seventeen!'},
+  {key:'prompt_18', text:'Find the number… eighteen!'},
+  {key:'prompt_19', text:'Find the number… nineteen!'},
+  {key:'prompt_20', text:'Find the number… twenty!'},
+  {key:'good_0', text:'Amazing! Well done!'},
+  {key:'good_1', text:'Woohoo! You got it!'},
+  {key:'good_2', text:"Great job! You're so clever!"},
+  {key:'good_3', text:"Yes! That's right!"},
+  {key:'good_4', text:'Superstar! Brilliant!'},
+  {key:'good_5', text:'Fantastic! Keep going!'},
+  {key:'bad_0',  text:'Oops! Try again!'},
+  {key:'bad_1',  text:'Not that one! Keep looking!'},
+  {key:'bad_2',  text:'Almost! Have another go!'},
+  {key:'welcome',   text:'Welcome to Animal Parade! Can you find the numbers eleven to twenty?'},
+  {key:'celebrate', text:"You did it! Amazing parade! You found all ten numbers! You're a superstar! Hooray!"},
+];
+
+const GOOD_MSGS = ['Amazing! Well done!','Woohoo! You got it!',"Great job!"," Yes! That's right!",'Superstar!','Fantastic!'];
+const BAD_MSGS  = ['Oops! Try again!','Not that one!','Almost!'];
+
+// ── Audio cache ───────────────────────────────────────────────────────────────
+let audioCache = {};
+
+async function fetchClip(text) {
+  const resp = await fetch(TTS_PROXY, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  });
+  if (!resp.ok) throw new Error(`Proxy error ${resp.status}`);
+  const buf   = await resp.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary  = '';
+  const chunk = 8192;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function playClip(key) {
+  const b64 = audioCache[key];
+  if (!b64) return;
+  try {
+    const binary = atob(b64);
+    const bytes  = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob  = new Blob([bytes], {type:'audio/mpeg'});
+    const url   = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    audio.play().catch(()=>{});
+  } catch(e) {}
+}
+
+async function loadAllAudio() {
+  const bar = document.getElementById('loadingBar');
+  const msg = document.getElementById('loadingMsg');
+
+  // Use cache if complete
+  try {
+    const saved = localStorage.getItem(CACHE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (CLIPS.every(c => parsed[c.key])) {
+        audioCache = parsed;
+        bar.style.width = '100%';
+        msg.textContent = 'Ready! 🎉';
+        await sleep(400);
+        return;
+      }
+      audioCache = parsed; // keep partial
+    }
+  } catch(e) {}
+
+  const missing = CLIPS.filter(c => !audioCache[c.key]);
+  let done = CLIPS.length - missing.length;
+  bar.style.width = (done / CLIPS.length * 100) + '%';
+
+  for (const clip of missing) {
+    try {
+      msg.textContent = `Loading voices… ${done + 1} of ${CLIPS.length}`;
+      audioCache[clip.key] = await fetchClip(clip.text);
+      done++;
+      bar.style.width = (done / CLIPS.length * 100) + '%';
+      // Save after every clip so a reload can resume
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(audioCache)); } catch(e) {}
+      await sleep(150);
+    } catch(e) {
+      console.warn('clip failed:', clip.key, e.message);
+      done++;
+      bar.style.width = (done / CLIPS.length * 100) + '%';
+      await sleep(150);
+    }
+  }
+
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(audioCache)); } catch(e) {}
+  const ok = CLIPS.filter(c => audioCache[c.key]).length;
+  msg.textContent = ok === CLIPS.length ? 'Ready! 🎉' : `Ready! (${ok}/${CLIPS.length} voices) 🎉`;
+  await sleep(500);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ── Web Audio — music & SFX ───────────────────────────────────────────────────
+let actx=null, musicOn=false, musicMaster=null, musicTimer=null;
+
+function getCtx() {
+  if (!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+  if (actx.state==='suspended') actx.resume();
+  return actx;
+}
+
+function startMusic() {
+  const c=getCtx(), master=c.createGain();
+  master.gain.value=0.10; master.connect(c.destination); musicMaster=master;
+  const BPM=112, B=60/BPM;
+  const mel=[[523.25,0,1],[659.25,1,1],[783.99,2,1],[1046.5,3,1.5],[783.99,5,0.5],[659.25,5.5,0.5],[523.25,6,1],[392,7,2],[440,9,1],[523.25,10,1],[587.33,11,1],[659.25,12,1.5],[587.33,13.5,0.5],[523.25,14,1],[392,15,3]];
+  const bass=[[130.81,0,2],[146.83,4,2],[174.61,8,2],[130.81,12,4]];
+  const loopSec=18*B;
+  function sched(t0) {
+    mel.forEach(([f,b,d])=>{ const o=c.createOscillator(),e=c.createGain(); o.type='triangle'; o.frequency.value=f; const t=t0+b*B; e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.9,t+0.02); e.gain.exponentialRampToValueAtTime(0.001,t+d*B*0.85); o.connect(e); e.connect(master); o.start(t); o.stop(t+d*B); });
+    bass.forEach(([f,b,d])=>{ const o=c.createOscillator(),e=c.createGain(); o.type='sine'; o.frequency.value=f; const t=t0+b*B; e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.55,t+0.04); e.gain.exponentialRampToValueAtTime(0.001,t+d*B*0.75); o.connect(e); e.connect(master); o.start(t); o.stop(t+d*B); });
+  }
+  let next=c.currentTime+0.1; sched(next);
+  musicTimer=setInterval(()=>{ if(!musicOn){clearInterval(musicTimer);return;} next+=loopSec; sched(next); },loopSec*1000-80);
+  musicOn=true;
+}
+
+function stopMusic() {
+  clearInterval(musicTimer);
+  if(musicMaster){try{musicMaster.gain.linearRampToValueAtTime(0,getCtx().currentTime+0.4);}catch(e){}}
+  musicOn=false; musicMaster=null;
+}
+
+function toggleMusic() {
+  if(musicOn){stopMusic();document.getElementById('musicBtn').textContent='🔇';}
+  else{startMusic();document.getElementById('musicBtn').textContent='🎵';}
+}
+
+function sfxCorrect() {
+  const c=getCtx();
+  [[523.25,0],[659.25,0.1],[783.99,0.21],[1046.5,0.34]].forEach(([f,d])=>{ const o=c.createOscillator(),e=c.createGain(); o.type='sine'; o.frequency.value=f; const t=c.currentTime+d; e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.5,t+0.02); e.gain.exponentialRampToValueAtTime(0.001,t+0.45); o.connect(e); e.connect(c.destination); o.start(t); o.stop(t+0.45); });
+}
+
+function sfxWrong() {
+  const c=getCtx(),o=c.createOscillator(),e=c.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(280,c.currentTime); o.frequency.linearRampToValueAtTime(170,c.currentTime+0.28);
+  e.gain.setValueAtTime(0.28,c.currentTime); e.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.3);
+  o.connect(e); e.connect(c.destination); o.start(); o.stop(c.currentTime+0.3);
+}
+
+function sfxJoin() {
+  const c=getCtx(),o=c.createOscillator(),e=c.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(440,c.currentTime); o.frequency.exponentialRampToValueAtTime(880,c.currentTime+0.13);
+  e.gain.setValueAtTime(0.32,c.currentTime); e.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.22);
+  o.connect(e); e.connect(c.destination); o.start(); o.stop(c.currentTime+0.22);
+}
+
+function sfxFanfare() {
+  const c=getCtx();
+  [[392,0,0.15],[523.25,0.16,0.15],[659.25,0.32,0.15],[783.99,0.48,0.38],[783.99,0.88,0.1],[783.99,1.0,0.35],[1046.5,1.37,0.7]].forEach(([f,s,d])=>{ const o=c.createOscillator(),e=c.createGain(); o.type='triangle'; o.frequency.value=f; const t=c.currentTime+s; e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.42,t+0.02); e.gain.setValueAtTime(0.42,t+d-0.04); e.gain.linearRampToValueAtTime(0,t+d); o.connect(e); e.connect(c.destination); o.start(t); o.stop(t+d+0.05); });
+}
+
+// ── Game ──────────────────────────────────────────────────────────────────────
+let targetNums,parade,currentTarget,shuffledAnimals,stars,locked;
+const shuffle = a => [...a].sort(()=>Math.random()-.5);
+
+function beginGame() {
+  getCtx(); startMusic();
+  const so=document.getElementById('startOverlay');
+  so.classList.add('hide');
+  setTimeout(()=>so.style.display='none',500);
+  playClip('welcome');
+  setTimeout(()=>startGame(),2200);
+}
+
+function startGame() {
+  document.getElementById('celebration').classList.remove('show');
+  clearConfetti();
+  targetNums=shuffle(NUMBERS); shuffledAnimals=shuffle(ANIMALS);
+  parade=[]; stars=0; locked=false;
+  renderStars(); renderParade();
+  if(!musicOn) startMusic();
+  nextRound();
+}
+
+function renderStars() {
+  document.getElementById('starsBar').innerHTML=
+    Array.from({length:10},(_,i)=>`<span class="star${i<stars?' earned':''}">⭐</span>`).join('');
+}
+
+function nextRound() {
+  if(!targetNums.length){celebrate();return;}
+  locked=false; currentTarget=targetNums.shift();
+  document.getElementById('promptNum').textContent=currentTarget;
+  document.getElementById('promptWord').textContent=WORDS[currentTarget-11];
+  const pc=document.getElementById('promptCard');
+  pc.style.animation='none'; pc.offsetHeight; pc.style.animation='slideDown 0.5s cubic-bezier(.34,1.56,.64,1)';
+  setTimeout(()=>playClip(`prompt_${currentTarget}`),350);
+  const choices=shuffle([currentTarget,...shuffle(NUMBERS.filter(n=>n!==currentTarget)).slice(0,5)]);
+  const grid=document.getElementById('choicesGrid'); grid.innerHTML='';
+  choices.forEach((num,i)=>{
+    const animal=shuffledAnimals[(i+parade.length*7)%shuffledAnimals.length];
+    const card=document.createElement('div');
+    card.className='animal-card';
+    card.innerHTML=`<div class="animal-emoji">${animal}</div><div class="animal-number">${num}</div>`;
+    card.dataset.num=num; card.dataset.animal=animal;
+    card.style.animation=`slideDown 0.4s ${i*.07}s cubic-bezier(.34,1.56,.64,1) both`;
+    card.addEventListener('click',()=>handleChoice(card));
+    grid.appendChild(card);
+  });
+}
+
+function replayPrompt(){ if(currentTarget) playClip(`prompt_${currentTarget}`); }
+
+function handleChoice(card) {
+  if(locked) return;
+  const chosen=+card.dataset.num;
+  if(chosen===currentTarget){
+    locked=true; card.classList.add('correct'); sfxCorrect(); stars++; renderStars();
+    const gi=Math.floor(Math.random()*6);
+    showToast(GOOD_MSGS[gi],card.dataset.animal);
+    setTimeout(()=>playClip(`good_${gi}`),100);
+    parade.push({num:currentTarget,animal:card.dataset.animal});
+    setTimeout(()=>{sfxJoin();renderParade();},650);
+    setTimeout(()=>{hideToast();nextRound();},2100);
+  } else {
+    card.classList.add('wrong'); sfxWrong();
+    const bi=Math.floor(Math.random()*3);
+    showToast(BAD_MSGS[bi],'🙈');
+    setTimeout(()=>playClip(`bad_${bi}`),100);
+    setTimeout(()=>{card.classList.remove('wrong');hideToast();},1200);
+  }
+}
+
+function renderParade(){
+  document.getElementById('paradeStrip').innerHTML=
+    parade.map(m=>`<div class="parade-member"><div class="p-emoji">${m.animal}</div><div class="p-num">${m.num}</div></div>`).join('');
+}
+
+function showToast(msg,emoji){
+  document.getElementById('toastEmoji').textContent=emoji;
+  document.getElementById('toastMsg').textContent=msg;
+  document.getElementById('toast').classList.add('show');
+}
+function hideToast(){document.getElementById('toast').classList.remove('show');}
+
+function celebrate(){
+  sfxFanfare();
+  setTimeout(()=>playClip('celebrate'),700);
+  document.getElementById('celebration').classList.add('show');
+  launchConfetti();
+}
+
+function launchConfetti(){
+  const cols=['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF9F43','#c77dff','#ff85e1'];
+  for(let i=0;i<90;i++) setTimeout(()=>{
+    const p=document.createElement('div'); p.className='confetti-piece';
+    p.style.left=Math.random()*100+'vw'; p.style.background=cols[Math.floor(Math.random()*cols.length)];
+    p.style.width=(8+Math.random()*10)+'px'; p.style.height=(8+Math.random()*10)+'px';
+    p.style.animationDuration=(1.5+Math.random()*2)+'s'; p.style.animationDelay=Math.random()*0.4+'s';
+    document.body.appendChild(p);
+  },i*28);
+}
+function clearConfetti(){document.querySelectorAll('.confetti-piece').forEach(p=>p.remove());}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', async ()=>{
+  document.getElementById('starsBar').innerHTML=Array(10).fill('<span class="star">⭐</span>').join('');
+  await loadAllAudio();
+  const lo=document.getElementById('loadingOverlay');
+  lo.classList.add('hide');
+  setTimeout(()=>{
+    lo.style.display='none';
+    const so=document.getElementById('startOverlay');
+    so.style.display='flex';
+  },700);
+});
+</script>
+</body>
+</html>
